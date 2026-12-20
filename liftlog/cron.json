@@ -1,0 +1,8 @@
+[
+  {
+    "name": "github-backup-retry",
+    "cron": "*/15 * * * *",
+    "handler": "githubBackupRetry",
+    "timezone": "Asia/Seoul"
+  }
+]
