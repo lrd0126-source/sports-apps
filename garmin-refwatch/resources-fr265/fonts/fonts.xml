@@ -1,0 +1,5 @@
+<fonts>
+    <font id="ClockXL" filename="clockxl.fnt" antialias="true" />
+    <font id="ClockL" filename="clockl.fnt" antialias="true" />
+    <font id="ClockM" filename="clockm.fnt" antialias="true" />
+</fonts>
