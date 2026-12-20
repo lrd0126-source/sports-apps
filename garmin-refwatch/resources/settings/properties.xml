@@ -1,0 +1,4 @@
+<properties>
+    <property id="homeName" type="string"></property>
+    <property id="awayName" type="string"></property>
+</properties>

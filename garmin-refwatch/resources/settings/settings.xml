@@ -1,0 +1,8 @@
+<settings>
+    <setting propertyKey="@Properties.homeName" title="@Strings.HomeNameTitle" prompt="@Strings.TeamNamePrompt">
+        <settingConfig type="alphaNumeric" maxLength="12" />
+    </setting>
+    <setting propertyKey="@Properties.awayName" title="@Strings.AwayNameTitle" prompt="@Strings.TeamNamePrompt">
+        <settingConfig type="alphaNumeric" maxLength="12" />
+    </setting>
+</settings>
