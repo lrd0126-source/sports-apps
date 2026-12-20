@@ -1,7 +1,16 @@
 import { router, json, db, requireAuth } from '@appdeploy/sdk';
+import { backupForAccount, retryOwnerBackup } from './github-backup';
 
 export const handler = router({
   'GET /api/_healthcheck': [async () => json({ message: 'Success' })],
+  'POST /api/github-backup': [
+    requireAuth(),
+    async ctx => {
+      const account = ctx.user!;
+      const force = (ctx.body as { force?: boolean } | undefined)?.force === true;
+      return json(await backupForAccount(account.userId, account.email, force));
+    },
+  ],
   'GET /api/journal': [
     requireAuth(),
     async ctx => {
@@ -36,3 +45,8 @@ export const handler = router({
     },
   ],
 });
+
+export async function githubBackupRetry() {
+  await retryOwnerBackup();
+  return { statusCode: 200 };
+}
