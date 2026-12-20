@@ -237,14 +237,28 @@ async function backup(userId: string, cfg: Config, force = false) {
 // must match the separately configured secret; callers cannot supply the owner ID.
 export async function backupForAccount(userId: string, email: string | undefined, force: boolean) {
   const cfg = await config();
-  if (!cfg || !email || email.trim().toLowerCase() !== cfg.email) return { state: 'disabled' };
+  if (!cfg) {
+    console.warn('GitHub backup check: configuration unavailable at runtime');
+    return { state: 'disabled' };
+  }
+  if (!email) {
+    console.warn('GitHub backup check: authenticated email unavailable');
+    return { state: 'disabled' };
+  }
+  if (email.trim().toLowerCase() !== cfg.email) {
+    console.warn('GitHub backup check: authenticated email does not match configured owner');
+    return { state: 'disabled' };
+  }
   try {
     let owner = await registeredOwner();
     if (!owner) {
       await db.tx.add(OWNER_TABLE, [{ id: 'active', userId, ownerHash: cfg.ownerHash }]);
       owner = await registeredOwner();
     }
-    if (!owner || owner.userId !== userId || owner.ownerHash !== cfg.ownerHash) return { state: 'disabled' };
+    if (!owner || owner.userId !== userId || owner.ownerHash !== cfg.ownerHash) {
+      console.warn('GitHub backup check: registered owner does not match authenticated account');
+      return { state: 'disabled' };
+    }
     return await backup(userId, cfg, force);
   } catch { return { state: 'retry' }; }
 }
