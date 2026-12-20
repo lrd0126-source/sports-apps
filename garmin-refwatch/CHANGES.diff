@@ -1,0 +1,443 @@
+diff -ru RefWatch_before/source/Match.mc RefWatch/source/Match.mc
+--- RefWatch_before/source/Match.mc	2026-11-17 10:14:55.033935159 +0900
++++ RefWatch/source/Match.mc	2026-11-17 10:17:55.701672381 +0900
+@@ -6,6 +6,12 @@
+ import Toybox.Activity;
+ import Toybox.Position;
+ import Toybox.Sensor;
++import Toybox.Time;
++
++// START 버튼 중복 입력 무시 시간 (상태 전환 직후)
++const DEBOUNCE_MS = 1500;
++// 이보다 오래된 저장 경기는 복원하지 않음 (4시간)
++const RESTORE_MAX_MS = 4 * 3600 * 1000;
+ 
+ const PH_PRE = 0;
+ const PH_H1 = 1;
+@@ -51,19 +57,41 @@
+     var psoDone = false;
+ 
+     var session = null;
++    var lastTransition = null;   // 마지막 상태 전환 시각 (getTimer)
++    var restored = false;
+ 
+     function initialize() {
+-        halfLenMin = load("halfLen", 45);
+-        etLenMin = load("etLen", 15);
+-        breakMin = load("breakLen", 15);
+-        homeColor = load("homeColor", 0);
+-        awayColor = load("awayColor", 1);
+-        askNum = load("askNum", true);
++        halfLenMin = loadNum("halfLen", 45, 1, 60);
++        etLenMin = loadNum("etLen", 15, 1, 30);
++        breakMin = loadNum("breakLen", 15, 1, 60);
++        homeColor = loadNum("homeColor", 0, 0, TEAM_COLORS.size() - 1);
++        awayColor = loadNum("awayColor", 1, 0, TEAM_COLORS.size() - 1);
++        var a = Application.Storage.getValue("askNum");
++        askNum = (a instanceof Boolean) ? a : true;
++        restoreState();
+     }
+ 
+-    function load(key, def) {
++    // 저장값이 깨졌거나 범위를 벗어나면 기본값 사용
++    function loadNum(key, def, lo, hi) {
+         var v = Application.Storage.getValue(key);
+-        return (v == null) ? def : v;
++        if (!(v instanceof Number) || v < lo || v > hi) {
++            return def;
++        }
++        return v;
++    }
++
++    function markTransition() {
++        lastTransition = now();
++        restored = false;
++    }
++
++    // 상태 전환 직후 START 중복 입력인지 (타이머 랩어라운드에도 안전)
++    function recentlyChanged() {
++        if (lastTransition == null) {
++            return false;
++        }
++        var d = now() - lastTransition;
++        return d >= 0 && d < DEBOUNCE_MS;
+     }
+ 
+     function setSetting(key, val) {
+@@ -172,29 +200,34 @@
+     // ---- 경기 진행 ----
+ 
+     function kickOff() {
++        var label;
+         if (phase == PH_PRE) {
+             startRecording();
+             phase = PH_H1;
+-            addEvent("P", "킥오프", 0);
++            label = "킥오프";
+         } else if (phase == PH_HT) {
+             phase = PH_H2;
+-            addEvent("P", "후반 시작", 0);
++            label = "후반 시작";
+         } else if (phase == PH_FT && !etPlayed && !psoDone) {
+             phase = PH_ET1;
+             etPlayed = true;
+-            addEvent("P", "연장 전반 시작", 0);
++            label = "연장 전반 시작";
+         } else if (phase == PH_ETB) {
+             phase = PH_ET2;
+-            addEvent("P", "연장 후반 시작", 0);
++            label = "연장 후반 시작";
+         } else {
+             return;
+         }
++        // 시계를 먼저 0으로 맞춘 뒤 기록해야 분 표시가 맞음 (1', 46', 91', 106')
+         periodStart = now();
+         stopAccum = 0;
+         stopStart = null;
+         alertReg = false;
+         alertAdd = false;
++        addEvent("P", label, 0);
++        markTransition();
+         buzz(1);
++        saveState();
+     }
+ 
+     function toggleStop() {
+@@ -208,9 +241,13 @@
+             stopStart = null;
+         }
+         buzz(0);
++        saveState();
+     }
+ 
+     function endPeriod() {
++        if (!inPlay()) {
++            return;
++        }
+         if (stopStart != null) {
+             stopAccum += now() - stopStart;
+             stopStart = null;
+@@ -230,7 +267,9 @@
+             addEvent("P", "연장 후반 종료", 0);
+             phase = PH_FT;
+         }
++        markTransition();
+         buzz(2);
++        saveState();
+     }
+ 
+     function startBreak() {
+@@ -247,25 +286,29 @@
+             addEvent("AG", "골 " + teamName(false), num);
+         }
+         buzz(0);
++        saveState();
++    }
++
++    function hasCard(kind, num) {
++        for (var i = 0; i < events.size(); i++) {
++            if (events[i]["k"].equals(kind) && events[i]["n"] == num) {
++                return true;
++            }
++        }
++        return false;
+     }
+ 
+-    // 같은 번호 선수가 경고 2장이면 자동 퇴장
++    // 같은 번호 선수가 경고 2장이면 자동 퇴장 (이미 퇴장한 선수는 중복 퇴장 없음)
+     function card(isHome, isRed, num) {
+         var t = teamName(isHome);
+         var pre = isHome ? "H" : "A";
+         if (isRed) {
+             addEvent(pre + "R", "퇴장 " + t, num);
+             buzz(2);
++            saveState();
+             return;
+         }
+-        var second = false;
+-        if (num > 0) {
+-            for (var i = 0; i < events.size(); i++) {
+-                if (events[i]["k"].equals(pre + "Y") && events[i]["n"] == num) {
+-                    second = true;
+-                }
+-            }
+-        }
++        var second = num > 0 && hasCard(pre + "Y", num) && !hasCard(pre + "R", num);
+         addEvent(pre + "Y", "경고 " + t, num);
+         if (second) {
+             addEvent(pre + "R", "경고누적 퇴장 " + t, num);
+@@ -274,6 +317,7 @@
+         } else {
+             buzz(0);
+         }
++        saveState();
+     }
+ 
+     function removeLast() {
+@@ -304,18 +348,24 @@
+             removeLast();
+         }
+         buzz(0);
++        saveState();
+         return true;
+     }
+ 
+     // ---- 승부차기 ----
+ 
+     function startPso(firstHome) {
++        if (phase != PH_FT || psoDone) {
++            return;
++        }
+         phase = PH_PSO;
+         psoFirstHome = firstHome;
+         psoH = [];
+         psoA = [];
+         addEvent("P", "승부차기 시작", 0);
++        markTransition();
+         buzz(1);
++        saveState();
+     }
+ 
+     function psoNextHome() {
+@@ -326,12 +376,16 @@
+     }
+ 
+     function psoKick(scored) {
++        if (phase != PH_PSO) {
++            return;
++        }
+         if (psoNextHome()) {
+             psoH.add(scored);
+         } else {
+             psoA.add(scored);
+         }
+         buzz(scored ? 0 : 1);
++        saveState();
+     }
+ 
+     function psoUndo() {
+@@ -345,6 +399,7 @@
+             psoA = psoA.slice(0, psoA.size() - 1);
+         }
+         buzz(0);
++        saveState();
+     }
+ 
+     function psoGoals(arr) {
+@@ -358,28 +413,116 @@
+     }
+ 
+     function endPso() {
++        if (phase != PH_PSO) {
++            return;
++        }
+         phase = PH_FT;
+         addEvent("P", "승부차기 " + psoGoals(psoH).toString() + "-" + psoGoals(psoA).toString(), 0);
+         psoDone = true;
++        markTransition();
+         buzz(2);
++        saveState();
+     }
+ 
+-    // 0.5초마다 호출
++    // 0.5초마다 호출. 시간은 tick 횟수가 아니라 getTimer 차이로 계산하므로
++    // tick 이 늦거나 빠져도(화면 꺼짐, CPU 부하) 시계는 정확하고, 알림은 다음 tick 에 울림
+     function tick() {
+         if (inPlay()) {
+             var el = periodElapsed();
+             if (!alertReg && el >= periodLenMs()) {
+                 alertReg = true;
+                 buzz(2);
++                saveState();
+             }
+             var add = stoppageMs();
+             if (alertReg && !alertAdd && add > 0 && !isStopped() && el >= periodLenMs() + add) {
+                 alertAdd = true;
+                 buzz(2);
++                saveState();
+             }
+         } else if (phase == PH_HT && !alertBreak && periodElapsed() >= breakMin * 60000) {
+             alertBreak = true;
+             buzz(2);
++            saveState();
++        }
++    }
++
++    // ---- 경기 상태 저장/복원 (앱 강제 종료·재부팅 대비) ----
++
++    function saveState() {
++        if (phase == PH_PRE) {
++            return;
++        }
++        var st = {
++            "v" => 1,
++            "ph" => phase, "ps" => periodStart, "sa" => stopAccum,
++            "sr" => stopStart != null, "ss" => (stopStart == null) ? 0 : stopStart,
++            "h" => home, "a" => away, "ev" => events,
++            "ar" => alertReg, "aa" => alertAdd, "ab" => alertBreak, "et" => etPlayed,
++            "pH" => psoH, "pA" => psoA, "pf" => psoFirstHome, "pd" => psoDone,
++            "t" => now(), "w" => Time.now().value()
++        };
++        try {
++            Application.Storage.setValue("match", st);
++        } catch (e) {
++            // 저장 공간 부족 등: 경기 진행에는 영향 없음
++        }
++    }
++
++    function clearState() {
++        try {
++            Application.Storage.deleteValue("match");
++        } catch (e) {
++        }
++    }
++
++    function restoreState() {
++        var st = null;
++        try {
++            st = Application.Storage.getValue("match");
++        } catch (e) {
++            st = null;
++        }
++        if (!(st instanceof Dictionary) || st["v"] != 1) {
++            return;
++        }
++        try {
++            var nowT = now();
++            var sinceT = nowT - st["t"];                       // 같은 부팅이면 정확한 경과
++            var wallMs = (Time.now().value() - st["w"]) * 1000; // 재부팅 대비 벽시계 경과
++            if (wallMs < 0) { wallMs = 0; }
++            var diff = sinceT - wallMs;
++            if (diff < 0) { diff = -diff; }
++            var sameBoot = sinceT >= 0 && diff < 120000;
++            var gone = sameBoot ? sinceT : wallMs;
++            if (gone > RESTORE_MAX_MS) {
++                clearState();
++                return;
++            }
++            // 저장 당시 타이머 기준 값을 현재 타이머 기준으로 이동
++            var shift = sameBoot ? 0 : (sinceT - wallMs);
++            phase = st["ph"];
++            periodStart = st["ps"] + shift;
++            stopAccum = st["sa"];
++            stopStart = st["sr"] ? (st["ss"] + shift) : null;
++            home = st["h"];
++            away = st["a"];
++            events = st["ev"];
++            alertReg = st["ar"];
++            alertAdd = st["aa"];
++            alertBreak = st["ab"];
++            etPlayed = st["et"];
++            psoH = st["pH"];
++            psoA = st["pA"];
++            psoFirstHome = st["pf"];
++            psoDone = st["pd"];
++            restored = true;
++            startRecording();       // 활동 기록은 새 세션으로 이어서 기록
++            buzz(1);
++            saveState();
++        } catch (e) {
++            phase = PH_PRE;
++            clearState();
+         }
+     }
+ 
+@@ -406,24 +549,34 @@
+     function onPosition(info as Position.Info) as Void {
+     }
+ 
+-    function finish(save) {
++    function closeSession(save) {
+         if (session != null) {
+-            if (session.isRecording()) {
+-                session.stop();
+-            }
+-            if (save) {
+-                session.save();
+-            } else {
+-                session.discard();
++            try {
++                if (session.isRecording()) {
++                    session.stop();
++                }
++                if (save) {
++                    session.save();
++                } else {
++                    session.discard();
++                }
++            } catch (e) {
+             }
+             session = null;
+         }
+         Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
+     }
+ 
++    // 사용자가 저장/삭제를 고른 경우: 기록 종료 + 저장된 경기 상태 삭제
++    function finish(save) {
++        closeSession(save);
++        clearState();
++    }
++
++    // 시스템이 앱을 닫는 경우: 기록은 저장하되 경기 상태는 남겨 재실행 시 복원
+     function shutdown() {
+         if (session != null) {
+-            finish(true);
++            closeSession(true);
+         }
+     }
+ 
+@@ -446,6 +599,9 @@
+                 new Attention.VibeProfile(100, 600)
+             ];
+         }
+-        Attention.vibrate(p);
++        try {
++            Attention.vibrate(p);
++        } catch (e) {
++        }
+     }
+ }
+diff -ru RefWatch_before/source/RefDelegate.mc RefWatch/source/RefDelegate.mc
+--- RefWatch_before/source/RefDelegate.mc	2026-11-17 10:14:55.034082524 +0900
++++ RefWatch/source/RefDelegate.mc	2026-11-17 10:17:55.702186095 +0900
+@@ -15,6 +15,10 @@
+ 
+     function onSelect() {
+         var m = $.gMatch;
++        // 킥오프·하프 종료 직후 1.5초 안의 START 는 손가락 중복 입력으로 보고 무시
++        if (m.recentlyChanged()) {
++            return true;
++        }
+         if (m.phase == PH_PRE || m.isBreak()) {
+             m.kickOff();
+         } else if (m.inPlay()) {
+diff -ru RefWatch_before/source/RefView.mc RefWatch/source/RefView.mc
+--- RefWatch_before/source/RefView.mc	2026-11-17 10:14:55.034146369 +0900
++++ RefWatch/source/RefView.mc	2026-11-17 10:17:55.702538309 +0900
+@@ -49,7 +49,7 @@
+         dc.clear();
+ 
+         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+-        dc.drawText(cx, h * 0.11, Graphics.FONT_XTINY, m.phaseLabel(), CENTER);
++        dc.drawText(cx, h * 0.11, Graphics.FONT_XTINY, m.restored ? m.phaseLabel() + " (복구됨)" : m.phaseLabel(), CENTER);
+ 
+         if (m.phase == PH_PSO) {
+             drawPso(dc, m, w, h, cx);
+@@ -93,10 +93,15 @@
+             }
+         } else if (m.isBreak()) {
+             var el2 = m.periodElapsed();
+-            dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
++            dc.setColor(0x55AAFF, Graphics.COLOR_TRANSPARENT);   // 햇빛 아래 잘 보이는 밝은 하늘색
+             if (m.phase == PH_HT) {
+                 var left = m.breakMin * 60000 - el2;
+-                dc.drawText(cx, h * 0.53, Graphics.FONT_NUMBER_HOT, left >= 0 ? fmtMs(left) : "+" + fmtMs(-left), CENTER);
++                if (left >= 0) {
++                    dc.drawText(cx, h * 0.53, Graphics.FONT_NUMBER_HOT, fmtMs(left), CENTER);
++                } else {
++                    // 숫자 전용 폰트엔 '+' 가 없을 수 있어 일반 폰트 사용
++                    dc.drawText(cx, h * 0.53, Graphics.FONT_LARGE, "+" + fmtMs(-left), CENTER);
++                }
+                 hint = "남은 휴식  START 후반";
+             } else {
+                 dc.drawText(cx, h * 0.53, Graphics.FONT_NUMBER_HOT, fmtMs(el2), CENTER);
