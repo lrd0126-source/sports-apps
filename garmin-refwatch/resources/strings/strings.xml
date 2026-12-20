@@ -1,0 +1,6 @@
+<strings>
+    <string id="AppName">RefWatch</string>
+    <string id="HomeNameTitle">홈팀 이름</string>
+    <string id="AwayNameTitle">원정팀 이름</string>
+    <string id="TeamNamePrompt">비워두면 홈/원정으로 표시</string>
+</strings>
