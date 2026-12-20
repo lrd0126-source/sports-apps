@@ -1140,6 +1140,42 @@ import { api, auth } from '@appdeploy/client';
       ['계정 변경 유지',()=>applyRemote(c.remote,c.revision,'remote'),'soft']
     ]);
   }
+  let githubStatus = 'GitHub 백업 확인 중', githubBusy = false;
+  let githubKey = null, githubTry = 0, githubDisabled = false;
+  function githubInform(message) {
+    githubStatus = message;
+    document.querySelectorAll('.githubState').forEach(el => el.textContent = message);
+  }
+  async function githubBackup(force = false) {
+    if (!user || !ready || blocked || pending || githubBusy || (githubDisabled && !force)) return;
+    const fingerprint = JSON.stringify([S.workouts, S.custom]);
+    const now = Date.now();
+    if (!force && (githubKey === fingerprint || (githubTry && now - githubTry < 30000 && githubKey === null))) return;
+    githubBusy = true;
+    githubTry = now;
+    githubInform('GitHub 백업 확인 중');
+    try {
+      const {data} = await api.post('/api/github-backup', {force});
+      if (data.state === 'ok') {
+        githubKey = fingerprint;
+        githubInform('GitHub 백업 완료 · ' + data.count + '회 · ' + stamp(data.time));
+      } else if (data.state === 'empty') {
+        githubKey = fingerprint;
+        githubInform('아직 백업할 계정 운동 기록이 없어요');
+      } else if (data.state === 'disabled') {
+        githubDisabled = true;
+        githubInform('이 계정은 GitHub 백업 대상이 아니에요');
+      } else {
+        githubKey = null;
+        githubInform(data.state === 'permission' ? 'GitHub 권한 또는 토큰 만료 확인 필요' : 'GitHub 백업 대기 · 자동 재시도 예정');
+      }
+    } catch {
+      githubKey = null;
+      githubInform('GitHub 백업 대기 · 자동 재시도 예정');
+    } finally {
+      githubBusy = false;
+    }
+  }
   async function sync(){
     if(!user||working||blocked||!ready)return;
     working=true;
@@ -1168,6 +1204,7 @@ import { api, auth } from '@appdeploy/client';
       }
       lastSync=Date.now();
       inform(pending?'동기화 대기 중':'계정 동기화 완료 · '+stamp(lastSync));
+      if (!pending) void githubBackup();
     }catch{inform(localOK?'기기에 저장 · 동기화 재시도 예정':'저장 실패 · 파일로 백업하세요')}
     finally{working=false}
   }
@@ -1293,6 +1330,7 @@ import { api, auth } from '@appdeploy/client';
       window.addEventListener('online',sync);
       document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
       if(pending)sync();
+      else void githubBackup();
       setInterval(() => {
         if (!document.hidden) sync();
       }, 20000);
@@ -4075,6 +4113,7 @@ function preview4(id){
  <button class="btn" data-a="disk">백업 파일 저장</button>
  <button class="btn" data-a="backups">기기 자동 백업</button>
  ${user?'<button class="btn" data-a="syncNow">'+(conflict?'동기화 충돌 해결':'지금 동기화')+'</button>':''}</div>
+ ${user ? `<div class="card"><b>GitHub 운동 기록 백업</b><p class="small mute githubState">${esc(githubStatus)}</p><button class="btn" data-a="githubBackupNow">지금 백업 확인</button></div>` : ''}
  <button class="btn" data-a="copyBackup" style="margin-bottom:10px">백업 복사 (JSON)</button>
  <button class="btn ghost" data-a="reset">모든 기록 삭제</button>`);
   }
@@ -4175,6 +4214,9 @@ function preview4(id){
       case 'getSnapshot':download(snapshots()[+d.i].data);break;
       case 'recoverSnapshot':recoverSnapshot(+d.i);break;
       case 'syncNow':resolveSync();break;
+      case 'githubBackupNow':
+        if (pending || blocked) { toast('계정 동기화를 먼저 완료해 주세요'); break; }
+        void githubBackup(true); break;
       case 'cont':
         continueWorkout(d.id);
         break;
