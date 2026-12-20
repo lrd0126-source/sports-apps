@@ -4108,6 +4108,7 @@ function preview4(id){
  <p class="mute small">세트를 체크하면 휴식 타이머가 자동으로 시작돼요. 끝나면 소리가 나요(무음 모드에선 소리가 안 나요).</p>
  ${p ? `<p class="grp">진행 중인 프로그램</p><div class="list-line"><span>${esc(p.name)}</span><span>완료 ${S.program.done || 0}회</span></div><button class="btn ghost" data-a="endProg">프로그램 종료</button>` : ''}
  <p class="grp">데이터</p><p class="mute small syncState">${status}</p>
+ ${user?.email ? `<p class="mute small">로그인 이메일: ${esc(user.email)}</p>` : ''}
  <div class="tools">${user ? '<button class="btn" data-a="logout">로그아웃</button>' : '<p class="mute small">처음 로그인하면 비어 있는 계정에 이 기기의 기록을 복사해요. 기존 계정 기록이 있으면 그 기록을 표시해요.</p><button class="btn pri" data-a="login">로그인하고 동기화</button>'}
  <button class="btn" data-a="restore">기록 가져오기</button>
  <button class="btn" data-a="disk">백업 파일 저장</button>
