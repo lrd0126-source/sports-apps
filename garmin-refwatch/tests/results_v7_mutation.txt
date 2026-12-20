@@ -1,0 +1,48 @@
+[잡음]   킥오프 기록을 시계 초기화 전에  ← tests/test_real.py::test_event_minutes_kickoff_and_second_half
+[잡음]   중복입력 방지 제거  ← tests/test_real.py::test_double_start_after_kickoff_and_second_half
+[잡음]   재부팅 판정을 예전 방식(±120초)으로  ← tests/test_real.py::test_restore_reboot_with_coincident_uptime
+[잡음]   저장 데이터 검증 생략  ← tests/test_real.py::test_corrupt_saved_match_never_crashes_app[corrupt0]
+[잡음]   추가시간 재알림 제거  ← tests/test_real.py::test_alert_again_when_more_stoppage_added_during_added_time
+[잡음]   아이콘 화면 처음부터 선택됨  ← tests/test_real.py::test_icon_grid_no_selection_start_closes_and_back_closes
+[잡음]   경고/퇴장 아이콘 동작 뒤바뀜  ← tests/test_real.py::test_second_yellow_red_no_duplicate_and_undo
+[잡음]   기간 종료 점수 표시 제거  ← tests/test_real.py::test_period_end_events_carry_score
+[잡음]   저장 시 지난 경기 보관 안 함  ← tests/test_real.py::test_history_saved_after_save_and_viewable_later
+[잡음]   오래된 지난 경기 삭제 안 함  ← tests/test_real.py::test_history_keeps_latest_10_and_deletes_old_keys
+[잡음]   손상된 지난 경기 검사 생략  ← tests/test_real.py::test_corrupt_history_entry_skipped_and_clear_all
+[잡음]   타임라인 오래된 기록이 위로  ← tests/test_real.py::test_every_menu_item_in_every_phase_is_safe
+[잡음]   타임라인 홈/원정 좌우 반대  ← tests/test_real.py::test_timeline_sides_home_left_away_right
+[잡음]   경기 메뉴 첫 항목 '닫기' 제거  ← tests/test_real.py::test_accidental_back_then_double_start_does_not_end_half
+[잡음]   복원 시 점수 재계산 제거  ← tests/test_real.py::test_restore_inconsistent_score_is_recomputed
+[잡음]   지연시간 누적 대신 덮어쓰기  ← tests/test_real.py::test_alert_again_when_more_stoppage_added_during_added_time
+[잡음]   추가 분 표기 경계 오류  ← tests/test_real.py::test_minute_label_exact_boundaries
+[잡음]   퇴장 선수 중복 퇴장 허용  ← tests/test_real.py::test_second_yellow_red_no_duplicate_and_undo
+[잡음]   저장/삭제 후 상태 안 지움  ← tests/test_real.py::test_full_match_flow
+[잡음]   시스템 종료 시 상태까지 삭제  ← tests/test_real.py::test_system_stop_saves_session_and_restores
+[잡음]   후반 시계 오프셋 0  ← tests/test_real.py::test_full_match_flow
+[잡음]   승부차기 취소 팀 반대로  ← tests/test_real.py::test_penalty_shootout_through_ui
+[잡음]   휴식 초과 '+'를 숫자 폰트로  ← tests/test_real.py::test_render_all_phases_hr_and_no_number_font_violations
+[잡음]   숫자패드 2자리 제한 제거  ← tests/test_real.py::test_numpad_touch_entry_two_digits
+[잡음]   숫자패드 앞자리 0 처리 제거  ← tests/test_real.py::test_numpad_delete_leading_zero_and_no_number
+[잡음]   숫자패드 빈 상태 BACK 취소 제거  ← tests/test_real.py::test_numpad_buttons_only_and_back_behaviour
+[잡음]   HSV 변환 구간 뒤바꿈  ← tests/test_real.py::test_hsv_conversion_primaries
+[잡음]   색상환 각도 → 칸 계산 오류  ← tests/test_real.py::test_color_wheel_touch_select_and_save
+[잡음]   연장 10분 마이그레이션 제거  ← tests/test_real.py::test_extra_time_default_10_and_migration_from_v2
+[잡음]   [회귀] 경기 화면 탭이 START 로 처리됨  ← tests/test_real.py::test_reg_main_screen_tap_does_not_toggle_stoppage[False]
+[잡음]   [회귀] 숫자패드 탭이 확인으로 처리됨  ← tests/test_real.py::test_second_yellow_red_no_duplicate_and_undo
+[잡음]   [회귀] 아이콘 화면 탭이 START 로 처리됨  ← tests/test_real.py::test_second_yellow_red_no_duplicate_and_undo
+[잡음]   [회귀] 색상환 탭이 저장으로 처리됨  ← tests/test_real.py::test_color_wheel_touch_select_and_save
+[잡음]   [회귀] 팀 선택 탭이 START 로 처리됨  ← tests/test_real.py::test_second_yellow_red_no_duplicate_and_undo
+[잡음]   팀 이름 3글자 제한 제거  ← tests/test_real.py::test_letter_pad_limits_delete_back_and_default
+[잡음]   팀 이름 12자 제한 제거  ← tests/test_real.py::test_phone_settings_long_korean_names
+[잡음]   폰 설정 변경 반영 안 함  ← tests/test_real.py::test_phone_settings_long_korean_names
+[잡음]   알파벳 키보드 탭이 확인으로 처리됨  ← tests/test_real.py::test_team_name_typed_on_watch_used_everywhere[False]
+[잡음]   설정 마이그레이션 제거  ← tests/test_real.py::test_old_45_15_settings_migrated_once_then_user_choice_kept
+[잡음]   시계 글꼴을 항상 작은 것으로  ← tests/test_real.py::test_clock_uses_largest_font_that_fits
+[잡음]   배지 숫자 색 대비 반대로  ← tests/test_real.py::test_badge_text_contrast_any_color
+[잡음]   저장 실패 예외 처리 제거  ← tests/test_real.py::test_storage_full_does_not_stop_match
+[잡음]   벽시계 곱셈 오버플로 방지 제거  ← tests/test_real.py::test_wall_clock_gap_that_overflows_to_tiny_value_is_not_restored
+[잡음]   진동 예외 처리 제거  ← tests/test_real.py::test_vibration_exception_ignored
+[잡음]   설정값 범위 검사 제거  ← tests/test_real.py::test_penalty_shootout_through_ui
+[잡음]   하프 종료 단계 검사 제거  ← tests/test_real.py::test_end_period_outside_play_is_noop
+
+뮤테이션: 46개 중 46개 잡음, 0개 놓침

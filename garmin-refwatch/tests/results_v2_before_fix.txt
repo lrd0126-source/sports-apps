@@ -1,0 +1,65 @@
+.................FF.FFF.FF...FFFF...............................         [100%]
+=================================== FAILURES ===================================
+E   mcrt.runtime.MCFatal: UnexpectedTypeException: int - NoneType
+/home/claude/RefWatch/tests/mcrt/runtime.py:45: mcrt.runtime.MCFatal: UnexpectedTypeException: int - NoneType
+E   mcrt.runtime.MCFatal: UnexpectedTypeException: NoneType + int
+/home/claude/RefWatch/tests/mcrt/runtime.py:45: mcrt.runtime.MCFatal: UnexpectedTypeException: NoneType + int
+E   mcrt.runtime.MCFatal: Symbol Not Found: str.size()
+/home/claude/RefWatch/tests/mcrt/runtime.py:264: mcrt.runtime.MCFatal: Symbol Not Found: str.size()
+E   mcrt.runtime.MCFatal: Null reference calling .equals()
+/home/claude/RefWatch/tests/mcrt/runtime.py:221: mcrt.runtime.MCFatal: Null reference calling .equals()
+E   mcrt.runtime.MCFatal: UnexpectedTypeException: condition is int
+/home/claude/RefWatch/tests/mcrt/runtime.py:160: mcrt.runtime.MCFatal: UnexpectedTypeException: condition is int
+E   AssertionError: -70000
+    assert 70000 <= (3 * 1000)
+     +  where 70000 = abs((662000 - 732000))
+     +    where 662000 = periodElapsed()
+     +      where periodElapsed = <C_Match object at 0x7f0134d757f0>.periodElapsed
+     +        where <C_Match object at 0x7f0134d757f0> = <watch.Watch object at 0x7f0134c5abd0>.m
+/home/claude/RefWatch/tests/test_real.py:259: AssertionError: -70000
+E   AssertionError: -330000
+    assert 330000 <= 1000
+     +  where 330000 = abs((602000 - 932000))
+     +    where 602000 = periodElapsed()
+     +      where periodElapsed = <C_Match object at 0x7f0134d75fd0>.periodElapsed
+     +        where <C_Match object at 0x7f0134d75fd0> = <watch.Watch object at 0x7f0134c5a3d0>.m
+/home/claude/RefWatch/tests/test_real.py:269: AssertionError: -330000
+E   assert 2 == (2 + 1)
+     +  where 2 = big_vibes()
+     +    where big_vibes = <watch.Watch object at 0x7f0134c91f50>.big_vibes
+/home/claude/RefWatch/tests/test_real.py:304: assert 2 == (2 + 1)
+E   assert (1 == 0)
+     +  where 1 = <C_Match object at 0x7f0134ca8ec0>.home
+     +    where <C_Match object at 0x7f0134ca8ec0> = <watch.Watch object at 0x7f0134c923d0>.m
+/home/claude/RefWatch/tests/test_real.py:312: assert (1 == 0)
+E   AssertionError: assert (((1 + 0) + 0) + 0) == 0
+     +  where 1 = countKind('HY')
+     +    where countKind = <C_Match object at 0x7f0134d77230>.countKind
+     +      where <C_Match object at 0x7f0134d77230> = <watch.Watch object at 0x7f0134a84950>.m
+     +  and   0 = countKind('HR')
+     +    where countKind = <C_Match object at 0x7f0134d77230>.countKind
+     +      where <C_Match object at 0x7f0134d77230> = <watch.Watch object at 0x7f0134a84950>.m
+     +  and   0 = countKind('AY')
+     +    where countKind = <C_Match object at 0x7f0134d77230>.countKind
+     +      where <C_Match object at 0x7f0134d77230> = <watch.Watch object at 0x7f0134a84950>.m
+     +  and   0 = countKind('AR')
+     +    where countKind = <C_Match object at 0x7f0134d77230>.countKind
+     +      where <C_Match object at 0x7f0134d77230> = <watch.Watch object at 0x7f0134a84950>.m
+/home/claude/RefWatch/tests/test_real.py:320: AssertionError: assert (((1 + 0) + 0) + 0) == 0
+E   assert 2 == 1
+     +  where 2 = <C_Match object at 0x7f0134ca9e80>.phase
+     +    where <C_Match object at 0x7f0134ca9e80> = <watch.Watch object at 0x7f0134c939d0>.m
+/home/claude/RefWatch/tests/test_real.py:328: assert 2 == 1
+=========================== short test summary info ============================
+FAILED test_real.py::test_corrupt_saved_match_never_crashes_app[corrupt0] - m...
+FAILED test_real.py::test_corrupt_saved_match_never_crashes_app[corrupt1] - m...
+FAILED test_real.py::test_corrupt_saved_match_never_crashes_app[corrupt3] - m...
+FAILED test_real.py::test_corrupt_saved_match_never_crashes_app[corrupt4] - m...
+FAILED test_real.py::test_corrupt_saved_match_never_crashes_app[corrupt5] - m...
+FAILED test_real.py::test_restore_reboot_with_coincident_uptime - AssertionEr...
+FAILED test_real.py::test_restore_when_wall_clock_jumped_back_while_dead - As...
+FAILED test_real.py::test_alert_again_when_more_stoppage_added_during_added_time
+FAILED test_real.py::test_accidental_up_then_start_does_not_record_goal - ass...
+FAILED test_real.py::test_accidental_down_then_start_does_not_record_card - A...
+FAILED test_real.py::test_accidental_back_then_double_start_does_not_end_half
+11 failed, 53 passed in 60.52s (0:01:00)
