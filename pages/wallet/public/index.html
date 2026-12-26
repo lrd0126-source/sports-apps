@@ -276,6 +276,18 @@ p {
     gap: 4px;
   }
 }
+#amount {font-variant-numeric:tabular-nums}
+#balance {max-width:calc(100% - 86px);overflow-wrap:anywhere}
+#inputError {color:#b42239;font-size:14px;line-height:1.5;padding-top:6px}
+#list strong {overflow-wrap:anywhere;max-width:48%}
+#list b {white-space:nowrap}
+#list .row {border-top:1px solid #eff1f6;margin-top:8px;padding-top:6px}
+@media(max-width:385px){
+  .money button {padding-right:6px}
+  .money input {font-size:24px}
+  aside b {font-size:clamp(12px,3.55vw,14px)}
+  #list .row b {margin-left:6px!important}
+}
 </style>
   </head>
   <body>
@@ -387,12 +399,13 @@ p {
         </div>
         <div class="row">
           <label for="amount">금액</label
-          ><input type="date" id="date" aria-label="기록 날짜" />
+          ><input type="date" id="date" min="2000-01-01" max="2099-12-31" aria-label="기록 날짜" />
         </div>
         <div class="money">
-          <button id="undo">↶ 취소</button><button id="clear">초기화</button
+          <button id="undo">↶ 취소</button><button id="clear">금액 지우기</button
           ><input id="amount" placeholder="0" inputmode="numeric" />원
         </div>
+        <div id="inputError" role="alert" hidden></div>
         <div id="quick">
           <button data-n="1000">+1천</button><button data-n="5000">+5천</button
           ><button data-n="10000">+1만</button
@@ -455,6 +468,38 @@ function cycle(date) {
 function previousDay(date) {
   return new Date(Date.parse(date)-86400000).toISOString().slice(0,10);
 }
+function dateOK(d) {
+  return /^20\d\d-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
+}
+function requireStorage() {
+  const raw={};
+  try {
+    for (const k of [key,payKey,'tok-carry-v1']) raw[k]=localStorage.getItem(k);
+    const rows=JSON.parse(raw[key]??'[]');
+    if (!Array.isArray(rows) || rows.some(r=>!dateOK(r?.date)||![0,1,2].includes(r.cat)||!Number.isSafeInteger(r.num)||!r.id))throw Error();
+    for(const k of [payKey,'tok-carry-v1']){
+      const map=JSON.parse(raw[k]??'{}');
+      if(!map||typeof map!=='object'||Array.isArray(map))throw Error();
+      for(const [month,value] of Object.entries(map)){
+        if(!dateOK(month+'-01') || (k===payKey?(!dateOK(value)||value.slice(0,7)!==month):value!==true))throw Error();
+      }
+    }
+    return true;
+  } catch {
+    const root=$('app');
+    root.innerHTML='<article><h2>기록을 열지 못했어요</h2><p>기존 내역을 덮어쓰지 않도록 저장을 멈췄어요. 브라우저의 저장 권한을 확인해 주세요.</p><button id="retry" style="width:100%">다시 열기</button></article>';
+    $('retry').onclick=()=>location.reload();
+    if(Object.values(raw).some(Boolean)){
+      const link=document.createElement('a');
+      link.download='tok-recovery.json';
+      link.href=URL.createObjectURL(new Blob([JSON.stringify(raw)],{type:'application/json'}));
+      link.textContent='복구용 원본 보관';
+      root.firstChild.append(link);
+    }
+    return false;
+  }
+}
+if (requireStorage()) {
 let ym = cycle(today()),
   cat = 0,
   last = 0,
@@ -486,6 +531,7 @@ function choices() {
 }
 function setCarry(enabled) {
   const flags = choices();
+  if(ym==='1999-12') return;
   if (enabled) flags[ym] = true;
   else delete flags[ym];
   try {
@@ -524,12 +570,15 @@ function opening(month, entries) {
   return active ? amount : 0;
 }
 function draw() {
+  $('prev').disabled=ym<='1999-12';
+  $('next').disabled=ym>='2099-12';
   let [y, m] = ym.split('-');
   $('month').textContent = y + '년 ' + Number(m) + '월';
   const start = payday(ym);
   const next = payday(moveMonth(ym,1));
   const short = date => date.slice(5).replace('-', '.');
   $('period').textContent = short(start)+' ~ '+short(previousDay(next));
+  $('customPay').disabled=$('carry').disabled=ym==='1999-12';
   $('customPay').min = ym+'-01';
   $('customPay').max = previousDay(moveMonth(ym,1)+'-01');
   $('customPay').value = start;
@@ -576,7 +625,15 @@ function draw() {
   $('count').textContent = rows.length + '건';
 }
 function setNum(n, track = true) {
-  if (n > 999999999) return notify('한 번에 9자리까지 입력해 주세요');
+  if (!Number.isSafeInteger(n) || n < 0 || n > 999999999) {
+    $('inputError').textContent = '금액은 1원부터 999,999,999원까지 입력해 주세요.';
+    $('inputError').hidden = false;
+    $('save').disabled = true;
+    return;
+  }
+  $('inputError').hidden = true;
+  $('save').disabled = false;
+  $('amount').style.fontSize = n >= 100000000 ? '17px' : n >= 1000000 ? '20px' : '';
   if (track && num !== n) historyAmounts.push(num);
   num = n;
   $('amount').value = n ? fmt(n) : '';
@@ -599,28 +656,46 @@ $('shop').onclick = () => select(1);
 $('inc').onclick = () => select(2);
 $('out').onclick = () => select(last);
 $('quick').onclick = e => {
+  if (!$('inputError').hidden) return notify('금액을 수정하거나 지워 주세요');
   if (e.target.dataset.n) setNum(num + Number(e.target.dataset.n));
 };
-$('undo').onclick = () => setNum(historyAmounts.pop() || 0, false);
+$('undo').onclick = () => setNum($('inputError').hidden ? historyAmounts.pop() || 0 : num, false);
 $('clear').onclick = reset;
-$('amount').oninput = e =>
-  setNum(Number(e.target.value.replace(/\D/g, '').slice(0, 9)));
+$('amount').oninput = e => {
+  const field=e.target;
+  const text=field.value.trim().replace(/원$/, '').trim();
+  const trailing=text.slice(field.selectionStart).replace(/\D/g,'').length;
+  const digits=text.replace(/,/g,'');
+  if (!/^\d*$/.test(digits)) {
+    setNum(NaN);
+    $('inputError').textContent='금액에는 숫자만 입력해 주세요. 지출과 부수입은 위에서 선택해 주세요.';
+    return;
+  }
+  setNum(Number(digits));
+  if (!$('inputError').hidden) return;
+  if (trailing) {
+    let pos=field.value.length, remain=trailing;
+    while(pos && remain) if(field.value[--pos]!==',')remain--;
+    field.setSelectionRange(pos,pos);
+  }
+};
 function shift(d) {
   ym = moveMonth(ym,d);
-  $('date').value = cycle(today()) === ym ? today() : payday(ym);
+  $('date').value = cycle(today()) === ym ? today() : (ym==='1999-12'?'2000-01-01':payday(ym));
   draw();
 }
 $('prev').onclick = () => shift(-1);
 $('next').onclick = () => shift(1);
 $('date').onchange = () => {
-  if ($('date').value) {
+  if (dateOK($('date').value)) {
     ym = cycle($('date').value);
     draw();
   }
 };
 $('save').onclick = () => {
   let date = $('date').value;
-  if (!date) return notify('날짜를 선택해 주세요');
+  if (!dateOK(date)) return notify('2000~2099년 사이 날짜를 선택해 주세요');
+  if (!$('inputError').hidden) return;
   if (!num) return notify('금액을 입력해 주세요');
   if (update(a => [{ date, cat, num, id: crypto.randomUUID() }, ...a])) {
     ym = cycle(date);
@@ -648,9 +723,14 @@ $('customPay').onchange = e => {
   else draw();
 };
 $('autoPay').onclick = () => changePay(null);
-window.onstorage = draw;
+window.onstorage = e => {
+  if(!requireStorage()){window.onstorage=null;return}
+  if(e.key===payKey && dateOK($('date').value)) ym=cycle($('date').value);
+  draw();
+};
 let seenDay = today();
 function refreshDay() {
+  if(!$('date'))return;
   const now = today();
   if(now !== seenDay && $('date').value === seenDay && !num) {
     ym = cycle(now);
@@ -671,19 +751,21 @@ $('export').onclick = () => {
 function check(ok) {
   if (!ok) throw Error('날짜와 금액, 파일 형식을 확인해 주세요.');
 }
-function dateOK(d) {
-  return /^20\d\d-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
-}
 function mergeLedger(input) {
   const old = backup();
   const rows = Array.isArray(input) ? input : input.entries;
   check(Array.isArray(rows) && rows.length <= 50000);
-  const ids = new Set(old.entries.map(r=>r.id));
+  const ids = new Map(old.entries.map(r=>[r.id,r]));
   const extra = [];
   for (const {id,date,cat,num} of rows) {
     check(typeof id==='string' && !!id && dateOK(date) && [0,1,2].includes(cat) && Number.isSafeInteger(num) && num>0 && num<=999999999);
-    if (!ids.has(id)) extra.push({id,date,cat,num});
-    ids.add(id);
+    const same=ids.get(id);
+    if (same) {
+      check(same.date===date && same.num===num && same.cat===cat);
+      continue;
+    }
+    extra.push({id,date,cat,num});
+    ids.set(id,{date,cat,num});
   }
   const pays = {}, flags = {};
   for (const [m,d] of Object.entries(input.paydays||{})) {
@@ -693,6 +775,10 @@ function mergeLedger(input) {
     check(dateOK(m+'-01') && v===true); flags[m]=true;
   }
   const empty = !old.entries.length && !Object.keys(old.carry).length && !Object.keys(old.paydays).length;
+  if(!extra.length && !(empty && (Object.keys(pays).length || Object.keys(flags).length))) {
+    notify('추가할 새 기록이 없어요');
+    return;
+  }
   const sum = extra.reduce((t,r)=>t+(r.cat===2?r.num:-r.num),0);
   if (!confirm('추가 '+extra.length+'건 · 순변동 '+signed(sum)+'\n'+
     (empty?'백업의 월급날과 이월 설정도 불러옵니다.':'현재 설정을 유지합니다.')+
@@ -707,23 +793,27 @@ function mergeLedger(input) {
     if(empty){localStorage.setItem(payKey,'{}');localStorage.setItem(carryKey,'{}')}
     throw Error('저장 공간을 확인해 주세요.');
   }
-  ym=cycle(extra[0]?.date||today());
+  ym=cycle(extra.map(r=>r.date).sort().at(-1)||today());
   shift(0);
   $('paste').value='';
   notify(extra.length+'건 추가했어요');
 }
 $('restore').onchange=async e=>{
-  try {const f=e.target.files[0];if(f){check(f.size<5000000);mergeLedger(JSON.parse(await f.text()))}}
+  try {const f=e.target.files[0];if(f){check(f.size<=12000000);mergeLedger(JSON.parse(await f.text()))}}
   catch {alert('가계부 백업 파일과 저장 공간을 확인해 주세요.')}
   finally {e.target.value=''}
 };
 $('readText').onclick=()=>{
   const seen=new Map(), rows=[];
   const raw=$('paste').value.trim().replace(/\s+/g,' ');
-  const re=/(\d{1,2})[.\/-](\d{1,2})\s*(밥값|쇼핑|부수입)\s*[+−-]?\s*([0-9,]+)\s*원\s*×?/g;
+  const re=/(\d{1,2})[.\/-](\d{1,2})\s*(밥값|쇼핑|부수입)\s*([+−-]?)\s*([0-9,]+)\s*원\s*×?/g;
   try {
     const start=payday(ym), end=payday(moveMonth(ym,1));
-    for(const [,m,d,label,value] of raw.matchAll(re)){
+    for(const [,m,d,label,sign,value] of raw.matchAll(re)){
+      if(sign && ((label==='부수입') !== (sign==='+'))) {
+        alert('금액 부호를 확인하세요. 부수입은 +, 지출은 −로 표시해 주세요.');
+        return;
+      }
       const md='-'+m.padStart(2,'0')+'-'+d.padStart(2,'0');
       const date=[start.slice(0,4)+md,end.slice(0,4)+md].find(t=>t>=start&&t<end);
       check(date && /^([0-9]+|[0-9]{1,3}(,[0-9]{3})+)$/.test(value));
@@ -736,6 +826,7 @@ $('readText').onclick=()=>{
     mergeLedger(rows);
   } catch { alert('상단에서 해당 용돈 기간을 선택하고 기록 내역의 거래 줄만 복사해 주세요.'); }
 };
+}
 </script>
   </body>
 </html>

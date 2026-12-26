@@ -1005,22 +1005,42 @@ const auth = {
       .forEach(el => (el.textContent = message));
   }
   function valid(d) {
-    if (
-      !d ||
-      !Array.isArray(d.workouts) ||
-      !Array.isArray(d.custom) ||
-      (d.program && (!findProg(d.program.pid) || !d.program.weights))
-    )
-      throw Error();
-    if(d.trash!=null&&!Array.isArray(d.trash))throw Error();
-    for (const w of [...d.workouts, ...(d.active ? [d.active] : []),...(d.trash||[]).map(x=>x.workout)]) {
-      if (
-        !w.id ||
-        !Number.isFinite(w.start) ||
-        !Array.isArray(w.exercises) ||
-        !w.exercises.every(e => e.ex && Array.isArray(e.sets))
-      )
-        throw Error();
+    const ok = value => { if(!value) throw Error('invalid backup'); };
+    const id = value => typeof value === 'string' && value.length>0 && value.length<=256;
+    const weight = value => Number.isFinite(value) && value>=0 && value<=10000;
+    ok(d && Array.isArray(d.workouts) && Array.isArray(d.custom));
+    if(d.program) {
+      const p=d.program;
+      ok(findProg(p.pid) && p.weights && typeof p.weights==='object' && !Array.isArray(p.weights));
+      ok(Object.values(p.weights).every(weight));
+      ok(Number.isSafeInteger(p.pos) && p.pos>=0);
+      p.fails ??= {};
+      p.done ??= 0;
+    }
+    if(d.trash!=null) ok(Array.isArray(d.trash) && d.trash.every(t=>Number.isFinite(t?.removed)));
+    d.restSeconds ??= 120;
+    d.barWeight ??= 20;
+    ok(Number.isFinite(d.restSeconds) && d.restSeconds>=5 && weight(d.barWeight));
+    for(const item of d.custom) ok(id(item?.id) && typeof item.name==='string' && item.name.trim());
+    if(d.active && !d.active.revising && d.workouts.some(w=>w?.id===d.active.id))throw Error('duplicate active workout');
+    const unique=new Map();
+    for(const w of d.workouts){
+      ok(id(w?.id));
+      const existing=unique.get(w.id);
+      if(existing) ok(JSON.stringify(existing)===JSON.stringify(w));
+      else unique.set(w.id,w);
+    }
+    d.workouts=[...unique.values()].sort((a,b)=>b.start-a.start);
+    for(const w of [...d.workouts,...(d.active?[d.active]:[]),...(d.trash||[]).map(t=>t.workout)]){
+      ok(id(w?.id) && Number.isFinite(w.start) && Number.isFinite(new Date(w.start).getTime()));
+      ok(Array.isArray(w.exercises) && (w.plan==null || Array.isArray(w.plan)));
+      for(const e of [...w.exercises,...(w.plan||[])]){
+        ok(id(e?.ex) && Array.isArray(e.sets));
+        for(const set of e.sets){
+          ok(weight(set?.w) && Number.isSafeInteger(set.r) && set.r>=0 && set.r<=9999);
+          ok(set.done==null || typeof set.done==='boolean');
+        }
+      }
     }
     return d;
   }
@@ -1038,23 +1058,45 @@ const auth = {
       })
     );
   }
+  let diskVersion=null, stale=false;
+  function staleTab(){
+    stale=true;
+    blocked=true;
+    localOK=false;
+    inform('다른 탭에서 변경됨 · 파일로 백업 후 새로고침하세요');
+    toast('다른 탭의 기록을 보호하려고 저장을 멈췄어요');
+  }
+  function writeCache(value){
+    if(stale || localStorage.getItem(key)!==diskVersion) {
+      staleTab();
+      return false;
+    }
+    localStorage.setItem(key,value);
+    diskVersion=value;
+    return true;
+  }
   function cache(){
     try{
-      localStorage.setItem(key,JSON.stringify({data:S,rev,pending,baseline:pending?baseline:undefined}));
+      if(!writeCache(JSON.stringify({data:S,rev,pending,baseline:pending?baseline:undefined}))) return false;
+      if(!localOK && !user)inform('이 기기에 저장');
       localOK=true;return true;
     }catch{
+      if(localOK)toast('저장 공간 부족 · 설정에서 파일로 백업하세요');
       localOK=false;inform('저장 공간 부족 · 파일로 백업하세요');return false;
     }
   }
   function lsSave() {
-    if (!ready) return;
+    if (!ready || stale) return;
     if(S.trash)S.trash=recentTrash();
     const now = JSON.stringify(S);
-    if (now === last) return;
+    if (now === last) {
+      if(!localOK)cache();
+      return;
+    }
     last = now;
     pending = !!user;
     cache();
-    if (user && !blocked) {
+    if (user && !blocked && !stale) {
       inform(localOK?'동기화 대기 중':'기기 저장 실패 · 동기화 대기 중');
       clearTimeout(timer);
       timer = setTimeout(sync, 650);
@@ -1158,6 +1200,7 @@ const auth = {
     if(pending)setTimeout(sync,350);
   }
   function resolveSync(){
+    if(stale){toast('다른 탭의 변경을 불러오려면 새로고침하세요');return}
     if(!conflict){blocked=false;closeSheet();sync();return}
     if(ui.wkOpen){toast('운동 화면을 먼저 내려 주세요');return}
     const c=conflict;
@@ -1173,7 +1216,7 @@ const auth = {
     document.querySelectorAll('.githubState').forEach(el => el.textContent = message);
   }
   async function githubBackup(force = false) {
-    if (!user || !ready || blocked || pending || githubBusy || (githubDisabled && !force)) return;
+    if (stale || !user || !ready || blocked || pending || githubBusy || (githubDisabled && !force)) return;
     const fingerprint = JSON.stringify([S.workouts, S.custom]);
     const now = Date.now();
     if (!force && (githubKey === fingerprint || (githubTry && now - githubTry < 30000 && githubKey === null))) return;
@@ -1188,6 +1231,8 @@ const auth = {
       } else if (data.state === 'empty') {
         githubKey = fingerprint;
         githubInform('아직 백업할 계정 운동 기록이 없어요');
+      } else if(data.state==='size') {
+        githubDisabled=true;githubInform('백업 용량 초과 · 파일로 저장하세요');
       } else if (data.state === 'disabled') {
         githubDisabled = true;
         githubInform('GitHub 백업이 꺼져 있어요');
@@ -1203,7 +1248,7 @@ const auth = {
     }
   }
   async function sync(){
-    if(!user||working||blocked||!ready)return;
+    if(!user||working||blocked||!ready||stale)return;
     working=true;
     try{
       let pull=!pending;
@@ -1213,14 +1258,20 @@ const auth = {
         if(data.saved){
           rev=data.revision;baseline=JSON.parse(raw);pending=last!==raw;cache();
           if(pending)setTimeout(sync,300);
+        }else if(data.reason==='format'){
+          blocked=true;inform('기록 형식을 확인하세요 · 파일 백업 필요');return;
         }else if(data.reason==='size'){
           blocked=true;inform('계정 용량 초과 · 파일로 백업하세요');return;
         }else pull=true;
       }
       if(pull){
         const {data}=await api.get('/api/journal');
+        if(data.revision<rev){
+          blocked=true;inform('서버 기록이 더 오래됐어요 · 기기 백업 후 확인하세요');return;
+        }
         if(data.revision>rev){
           const remote=await unpack(data.payload);
+          if(stale)return;
           if(ui.wkOpen||$('#sheet').classList.contains('open')){
             inform('화면을 닫은 뒤 동기화 예정');return;
           }
@@ -1228,6 +1279,7 @@ const auth = {
           if(blocked)return;
         }
       }
+      if(stale)return;
       lastSync=Date.now();
       inform(pending?'동기화 대기 중':'계정 동기화 완료 · '+stamp(lastSync));
       if (!pending) void githubBackup();
@@ -1240,7 +1292,7 @@ const auth = {
       new Blob([JSON.stringify(source)], { type: 'application/json' })
     );
     link.download =
-      'LiftLog-' + new Date().toISOString().slice(0, 10) + '.json';
+      'LiftLog-' + localDate(Date.now()) + '.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   }
@@ -1279,7 +1331,7 @@ const auth = {
               try {
                 // Save a rolling backup before import.
                 checkpoint('가져오기 전');
-                localStorage.setItem(key,JSON.stringify({data:d,rev,pending:!!user,baseline}));
+                if(!writeCache(JSON.stringify({data:d,rev,pending:!!user,baseline:user?baseline:undefined})))return;
                 S = d;
                 ui.tab = 0;
                 render();
@@ -1288,6 +1340,8 @@ const auth = {
                 toast('운동 기록을 가져왔어요');
               } catch {
                 S = old;
+                last=before;
+                cache();
                 render();
                 toast('백업 형식과 저장 공간을 확인하세요');
               }
@@ -1305,7 +1359,12 @@ const auth = {
     );
     $('#restoreFile').onchange = async e => {
       const file = e.target.files[0];
-      if (file) preview(await file.text());
+      if(!file)return;
+      try {
+        if(file.size>12000000)throw Error();
+        preview(await file.text());
+      }catch{toast('파일을 읽지 못했어요. 12MB 이하 JSON을 선택하세요')}
+      finally{e.target.value=''}
     };
   }
   async function boot() {
@@ -1316,10 +1375,19 @@ const auth = {
       key = 'liftlog.user.' + user.userId;
       cloud = 'cloud';
     }
-    const cached = JSON.parse(localStorage.getItem(key) || 'null');
+    diskVersion=localStorage.getItem(key);
+    const cached=JSON.parse(diskVersion??'null');
+    if(diskVersion!==null && (!cached || !Array.isArray(cached.data?.workouts) || !Array.isArray(cached.data?.custom)))throw Error('invalid cache');
+    window.addEventListener('storage',event=>{
+      if(event.key!==key && event.key!==null)return;
+      if(localStorage.getItem(key)===diskVersion)return;
+      if(!ui.wkOpen && !working && !pending && !$('#sheet').classList.contains('open') && localOK) {
+        location.reload();
+      } else staleTab();
+    });
     if (cached) {
       S = cached.data;
-      rev = cached.rev;
+      rev = cached.rev ?? 0;
       pending = cached.pending;
     }
     baseline=cached?.baseline||(!pending?clone(S):{workouts:[],custom:[]});
@@ -1328,7 +1396,8 @@ const auth = {
       inform('계정 확인 중');
       try {
         const { data } = await api.get('/api/journal');
-        if(data.revision&&!pending){
+        if(data.revision<rev){blocked=true;inform('서버 기록이 더 오래됐어요 · 기기 백업 후 확인하세요')}
+        else if(data.revision&&!pending){
           const remote=await unpack(data.payload);
           if(cached&&data.revision>rev)checkpoint('계정 불러오기 전');
           S=remote;baseline=clone(S);rev=data.revision;
@@ -1342,7 +1411,7 @@ const auth = {
             cache();
           }
         }
-        inform(pending ? '동기화 대기 중' : '계정 연결됨');
+        if(!blocked)inform(pending ? '동기화 대기 중' : '계정 연결됨');
       } catch {
         inform('동기화 대기 중');
       }
@@ -1351,6 +1420,10 @@ const auth = {
     migrate();
     if(S.trash?.length){S.trash=recentTrash();lsSave()}
     render();
+    if(!user && localStorage.getItem('liftlog.user.owner')){
+      inform('기기 전용 기록 · 동기화 기록은 설정에서 다시 연결하세요');
+      render();
+    }
     if (S.active && location.hash === '#workout') openWk();
     if(user){
       window.addEventListener('online',sync);
@@ -1364,7 +1437,7 @@ const auth = {
     if(location.hash==='#import'){
       history.replaceState(null,'',location.pathname+location.search);
       ui.tab=2;render();importSheet();
-    }else if (!S.minPlate) setTimeout(askPlate, 300);
+    }else if (!S.minPlate) setTimeout(()=>{if(!ui.wkOpen&&!$('#sheet').classList.contains('open'))askPlate()},300);
     window.addEventListener('hashchange',()=>{
       if(location.hash==='#import'&&!ui.wkOpen){history.replaceState(null,'',location.pathname+location.search);ui.tab=2;render();importSheet()}
     });
@@ -3625,7 +3698,7 @@ function goal3(){
   }
   function finish(advance=true) {
     const w=S.active;
-    if(!w||!wSets(w))return;
+    if(stale||!w||!wSets(w))return;
     if(w.revising&&!S.workouts.some(x=>x.id===w.id)){toast('먼저 휴지통에서 원본을 복구해 주세요');return}
     checkpoint('운동 저장 전');
     stopRest();
@@ -3654,7 +3727,7 @@ function goal3(){
       {
         const m = progMsg.slice();
         if (accUp) m.push(`보조 운동 ${accUp}개 다음엔 증량`);
-        toast(m.length ? '저장 완료 · ' + m.join(', ') : '운동을 저장했어요');
+        toast(!localOK?'저장 실패 · 설정에서 파일로 백업하세요':m.length ? '저장 완료 · ' + m.join(', ') : '운동을 저장했어요');
       }
     } else toast('체크한 세트가 없어 저장하지 않았어요');
     S.active = null;
@@ -3892,7 +3965,8 @@ function preview4(id){
   }
   function restFor(ex) {
     const v = S.restByEx && S.restByEx[ex];
-    return v || S.restSeconds;
+    const seconds=v||S.restSeconds;
+    return Number.isFinite(seconds)&&seconds>=5?seconds:120;
   }
   function startRest(ex) {
     const sec = restFor(ex);
@@ -4095,6 +4169,7 @@ function preview4(id){
   }
 
   function plateSheet(target) {
+    if(!Number.isFinite(target)||target<0||target>10000){toast('목표 중량을 확인하세요');return}
     const bar = S.barWeight;
     let side = Math.max(0, (target - bar) / 2);
     const out = [];
@@ -4151,6 +4226,10 @@ function preview4(id){
     if (!b) return;
     const a = b.dataset.a,
       d = b.dataset;
+    if(!ready)return;
+    if(stale && !['disk','copyBackup','settings','wkMin','close','backups','getSnapshot','tab'].includes(a)){
+      toast('설정에서 파일 백업 후 새로고침하세요');return;
+    }
     const w = S.active,
       e = d.e != null && w ? w.exercises[+d.e] : null;
     if(w?.pausedAt && ['toggle','addSet','delSet','addEx','delEx','swapEx','warm'].includes(a)){toast('운동을 먼저 재개해 주세요');return}
@@ -4208,9 +4287,12 @@ function preview4(id){
         const p = findProg(d.id),
           wts = {};
         document.querySelectorAll('#panel [data-k]').forEach(i => {
-          const v = parseFloat(i.value.replace(',', '.'));
-          wts[i.dataset.k] = isNaN(v) ? 0 : v;
+          const raw=i.value.trim().replace(',', '.');
+          wts[i.dataset.k] = /^(?:\d+\.?\d*|\.\d+)$/.test(raw)?Number(raw):NaN;
         });
+        if(!Object.values(wts).every(n=>Number.isFinite(n)&&n>=0&&n<=9999)){
+          toast('시작 중량을 0~9999 사이로 입력하세요');break;
+        }
         if (S.program && S.program.pid === p.id)
           Object.assign(S.program.weights, wts);
         else
@@ -4365,6 +4447,7 @@ function preview4(id){
         break;
       }
       case 'delSet':
+        if(rest?.source && e.sets.at(-1)?.id===rest.source)stopRest();
         e.sets.pop();
         saveState();
         renderWk();
@@ -4411,6 +4494,7 @@ function preview4(id){
         break;
       case 'delEx':
         ui.menu = null;
+        if(rest?.source && e.sets.some(set=>set.id===rest.source))stopRest();
         w.exercises.splice(+d.e, 1);
         saveState();
         renderWk();
@@ -4440,6 +4524,7 @@ function preview4(id){
         break;
       case 'saveEx': {
         const name = ($('#nxName').value || '').trim();
+        if(/[<>]/.test(name)||name.length>100){toast('꺾쇠 없이 100자 이내로 입력하세요');break}
         if (!name) {
           toast('운동 이름을 적어 주세요');
           break;
@@ -4594,12 +4679,17 @@ function preview4(id){
   });
   document.addEventListener('input', ev => {
     const t = ev.target;
+    if(!ready||stale)return;
     if (t.dataset.f && S.active) {
       const s = S.active.exercises[+t.dataset.e].sets[+t.dataset.s];
-      const v = parseFloat(t.value.replace(',', '.'));
-      if (isNaN(v)) return;
-      if (t.dataset.f === 'w') s.w = Math.max(0, v);
-      else s.r = Math.max(0, Math.min(999, Math.round(v)));
+      const field=t.dataset.f;
+      const raw=t.value.trim().replace(',','.');
+      const v=Number(raw);
+      const ok=field==='w'?/^(?:\d+\.?\d*|\.\d+)$/.test(raw)&&v<=9999:/^\d+$/.test(raw)&&v<=999;
+      t.setAttribute('aria-invalid',String(!ok));
+      t.style.outline=ok?'':'2px solid #ff7979';
+      if(!ok)return;
+      s[field]=v;
       const a = $('#wvol'),
         b = $('#wsets');
       if (a) a.textContent = vol(wVol(S.active));
@@ -4619,11 +4709,22 @@ function preview4(id){
       }
     }
   });
+  document.addEventListener('focusout', ev=>{
+    const t=ev.target;
+    if(!t.dataset.f||!S.active||t.getAttribute('aria-invalid')!=='true')return;
+    const set=S.active.exercises[+t.dataset.e]?.sets[+t.dataset.s];
+    if(!set)return;
+    t.value=String(set[t.dataset.f]);
+    t.removeAttribute('aria-invalid');
+    t.style.outline='';
+    toast('입력 범위를 벗어나 마지막 유효한 값으로 돌렸어요');
+  });
   document.addEventListener('focusin', ev => {
     const t = ev.target;
     if (t.dataset && t.dataset.f) setTimeout(() => t.select(), 0);
   });
   document.addEventListener('change', ev => {
+    if(!ready||stale)return;
     const t = ev.target;
     if(t.id==='growthEx'){ui.gid=t.value;ui.gmode=null;render();return}
     if (t.id === 'statEx') {
@@ -4657,10 +4758,23 @@ function preview4(id){
 
   // ---------- 시작 ----------
   boot().catch(() => {
-    if (!ready) {
-      ready = true;
-      render();
-      inform('저장소를 확인하세요');
+    ready=false;
+    blocked=true;
+    const view=$('#view');
+    $('#tabs').innerHTML='';
+    $('#gear').hidden=true;
+    view.innerHTML='<section class="card"><h2>기록을 열지 못했어요</h2><p>기존 기록을 보호하기 위해 저장을 멈췄어요. 브라우저 저장 권한이나 여유 공간을 확인하고 다시 열어 주세요.</p><button class="btn" id="retryRead">다시 열기</button></section>';
+    $('#retryRead').onclick=()=>location.reload();
+    if(diskVersion){
+      const b=document.createElement('button');
+      b.className='btn pri';b.textContent='복구용 원본 보관';
+      b.onclick=()=>{
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(new Blob([diskVersion],{type:'application/json'}));
+        link.download='LiftLog-recovery.json';link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+      };
+      view.firstChild.append(b);
     }
   });
 }
