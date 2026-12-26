@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>톡톡 용돈장</title>
+    <style>* {
+  box-sizing: border-box;
+}
+body {
+  margin: auto;
+  background: #f2f5fb;
+  color: #192845;
+  font:
+    16px -apple-system,
+    BlinkMacSystemFont,
+    'Apple SD Gothic Neo',
+    sans-serif;
+  letter-spacing: -0.035em;
+  max-width: 550px;
+  padding: 16px 15px 45px;
+}
+button,
+input {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  min-width: 0;
+  touch-action: manipulation;
+}
+button {
+  border: none;
+  cursor: pointer;
+  background: none;
+  font-weight: 650;
+  border-radius: 13px;
+  padding: 0;
+  min-height: 44px;
+}
+button:active {
+  transform: scale(0.96);
+}
+header,
+.row,
+aside {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  margin: 0 3px 14px;
+  font-weight: 800;
+  font-size: 20px;
+}
+nav {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+}
+nav button {
+  width: 32px;
+  font-size: 24px;
+  color: #51607b;
+}
+section,
+article,
+main {
+  border-radius: 24px;
+  background: white;
+  margin-bottom: 14px;
+  padding: 20px;
+  box-shadow: 0 4px 18px #17377007;
+}
+section {
+  background: linear-gradient(115deg, #234ed6, #527bfa);
+  color: white;
+  position: relative;
+  overflow: hidden;
+  padding: 23px;
+}
+small,
+label {
+  font-size: 14px;
+  font-weight: 550;
+}
+h1 {
+  font-size: clamp(27px, 8vw, 36px);
+  margin: 5px 0 22px;
+  letter-spacing: -0.045em;
+}
+svg {
+  position: absolute;
+  width: 110px;
+  right: 12px;
+  top: 3px;
+}
+section .row {
+  font-size: 14px;
+}
+#bar {
+  height: 12px;
+  background: #1537aa85;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 8px 0 18px;
+}
+#fill {
+  background: #9df4dc;
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.3s;
+}
+aside div {
+  flex: 1;
+  text-align: center;
+  font-size: 14px;
+  color: #e2ebff;
+}
+aside div + div {
+  border-left: 1px solid #ffffff42;
+}
+aside b {
+  display: block;
+  margin-top: 5px;
+  color: white;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.tabs,
+.grid,
+#quick {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, 1fr);
+}
+.tabs {
+  background: #eff2f8;
+  border-radius: 15px;
+  padding: 4px;
+  color: #64718b;
+  margin-bottom: 16px;
+}
+.tabs [aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 2px 6px #152c6014;
+  color: #2655df;
+}
+.grid button {
+  border: 1px solid #e3e7f1;
+  min-height: 56px;
+}
+.grid button[aria-pressed='true'] {
+  background: #eef4ff;
+  border: 1.5px solid #406ef9;
+  color: #214dcc;
+}
+.grid span {
+  font-size: 21px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.grid small {
+  font-size: 13px;
+}
+#date {
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  color: #586885;
+  max-width: 145px;
+  height: 40px;
+}
+main .row {
+  margin-top: 10px;
+}
+.money {
+  display: flex;
+  align-items: center;
+  border-bottom: 2px solid #dbe3f5;
+  padding-bottom: 9px;
+  font-size: 27px;
+  font-weight: 750;
+}
+.money input {
+  flex: 1;
+  text-align: right;
+  width: 0;
+  border: none;
+  background: transparent;
+  font-size: 30px;
+  margin-right: 3px;
+  font-weight: 750;
+}
+.money button {
+  font-size: 14px;
+  color: #61728e;
+  padding-right: 10px;
+}
+#quick {
+  grid-template-columns: repeat(4, 1fr);
+  margin: 14px 0 16px;
+}
+#quick button {
+  background: #edf3ff;
+  color: #2351cd;
+  font-size: 15px;
+}
+#save {
+  background: #315ee8;
+  color: white;
+  width: 100%;
+  height: 53px;
+  font-size: 17px;
+}
+body.plus #save {
+  background: #008267;
+}
+body.plus .tabs [aria-pressed='true'] {
+  color: #008267;
+}
+h2 {
+  margin: 0;
+  font-size: 18px;
+}
+article .row + .row {
+  margin-top: 12px;
+  border-top: 1px solid #eff1f6;
+  padding-top: 10px;
+}
+article small,
+footer,
+p {
+  color: #697893;
+}
+article button {
+  width: 36px;
+  color: #79849d;
+  font-size: 21px;
+}
+p,
+footer {
+  text-align: center;
+  font-size: 14px;
+}
+p {
+  padding: 13px 0 0;
+}
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 13px 20px;
+  border-radius: 30px;
+  background: #162442;
+  color: white;
+  white-space: nowrap;
+  pointer-events: none;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 370px) {
+  section,
+  main,
+  article {
+    padding: 15px;
+  }
+  svg {
+    width: 85px;
+  }
+  aside b {
+    font-size: 14px;
+  }
+  #quick {
+    gap: 4px;
+  }
+}
+</style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        톡톡 용돈장
+        <nav>
+          <button aria-label="이전 달" id="prev">‹</button
+          ><span id="month"></span
+          ><button aria-label="다음 달" id="next">›</button>
+        </nav>
+      </header>
+      <details style="margin:-5px 4px 14px;color:#42547b;font-size:14px">
+        <summary style="cursor:pointer;padding:6px 0">용돈 기간　<b id="period"></b>　·　월급날 설정</summary>
+        <div class="row">
+          <label for="customPay" id="payLabel"></label>
+          <input type="date" id="customPay" style="font-size:14px;width:132px">
+          <button id="autoPay">자동 복원</button>
+        </div>
+        <small>15일이 주말이나 공휴일이면 14일부터 계산해요. 연휴나 임시공휴일로 입금일이 다르면 해당 월의 날짜를 바꿔 주세요.</small>
+      </details>
+      <section>
+        <svg viewBox="0 0 120 110" aria-hidden="true">
+          <defs>
+            <linearGradient id="w" x2=".4" y2="1">
+              <stop stop-color="#fff" />
+              <stop offset="1" stop-color="#bddaff" />
+            </linearGradient>
+          </defs>
+          <g transform="rotate(-10 60 62)">
+            <rect x="19" y="36" width="82" height="59" rx="13" fill="#183da7" />
+            <path
+              d="M27 47L38 21H95L88 51"
+              fill="#67e4c1"
+              stroke="#c7ffed"
+              stroke-width="4"
+            />
+            <rect x="16" y="41" width="86" height="57" rx="14" fill="url(#w)" />
+            <rect
+              x="78"
+              y="58"
+              width="30"
+              height="23"
+              rx="10"
+              fill="#7faafa"
+              stroke="white"
+              stroke-width="2"
+            />
+            <circle cx="89" cy="69" r="4" fill="white" />
+            <path
+              d="M36 63v4m24-4v4m-17 4q5 7 10 0"
+              stroke="#233e85"
+              stroke-width="3.6"
+              stroke-linecap="round"
+              fill="none"
+            />
+            <circle cx="68" cy="24" r="16" fill="#ffb033" />
+            <circle
+              cx="66"
+              cy="21"
+              r="14"
+              fill="#ffdc62"
+              stroke="#fff0a9"
+              stroke-width="3"
+            />
+            <text
+              x="66"
+              y="27"
+              text-anchor="middle"
+              fill="#d68012"
+              font-weight="900"
+            >
+              ₩
+            </text>
+          </g>
+          <path
+            d="M15 17q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10M105 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2"
+            fill="white"
+          />
+        </svg>
+        <small id="status">남은 용돈</small>
+        <h1 id="balance"></h1>
+        <div class="row">
+          <span id="percent"></span><span id="total"></span>
+        </div>
+        <div id="bar"><div id="fill"></div></div>
+        <aside>
+          <div>월 용돈<b>500,000원</b></div>
+          <div>부수입<b id="income"></b></div>
+          <div>지출<b id="spent"></b></div>
+        </aside>
+      </section>
+      <div style="margin:0 0 14px;background:white;padding:15px 18px;border-radius:20px">
+        <div class="row"><small id="priorLabel"></small><b id="priorBal"></b></div>
+        <div class="tabs" style="margin:10px 0 8px">
+          <button id="fresh">초기화</button>
+          <button id="carry">이월</button>
+        </div>
+        <small id="carryNote" style="color:#51607b;display:block;line-height:1.5"></small>
+      </div>
+      <main>
+        <div class="tabs">
+          <button id="out">지출</button><button id="inc">부수입</button>
+        </div>
+        <div class="grid" id="cats">
+          <button id="food">
+            <span>🍚</span>밥값 <small>· 간식 포함</small></button
+          ><button id="shop"><span>🛍️</span>쇼핑</button>
+        </div>
+        <div class="row">
+          <label for="amount">금액</label
+          ><input type="date" id="date" aria-label="기록 날짜" />
+        </div>
+        <div class="money">
+          <button id="undo">↶ 취소</button><button id="clear">초기화</button
+          ><input id="amount" placeholder="0" inputmode="numeric" />원
+        </div>
+        <div id="quick">
+          <button data-n="1000">+1천</button><button data-n="5000">+5천</button
+          ><button data-n="10000">+1만</button
+          ><button data-n="50000">+5만</button>
+        </div>
+        <button id="save"></button>
+      </main>
+      <article>
+        <div class="row">
+          <h2>기록 내역</h2>
+          <small id="count"></small>
+        </div>
+        <div id="list"></div>
+      </article>
+      <article>
+  <details>
+    <summary style="font-weight:700;cursor:pointer">기록 옮기기 · 백업</summary>
+    <p>백업 파일은 개인 공간에 보관해 주세요.</p>
+    <div class="tabs">
+      <button id="export">파일 저장</button>
+      <button onclick="document.getElementById('restore').click()">파일 가져오기</button>
+    </div>
+    <input type="file" id="restore" accept=".json,application/json" hidden>
+    <b>이전 앱에서 가져오기</b>
+    <p style="text-align:left;line-height:1.6">상단에서 같은 연도와 용돈 기간을 선택하세요. 이전 앱에서 날짜부터 금액까지 거래 줄을 복사해 아래에 붙여 넣으세요. 한 기간씩 옮기고 건수를 확인해 주세요.</p>
+    <textarea style="width:100%;border:1px solid #ccd6ee;border-radius:10px;font-size:16px;padding:10px" id="paste" rows="4" aria-label="이전 거래 목록" placeholder="12.19 밥값 −12,000원"></textarea>
+    <button style="width:100%;background:#edf3ff;color:#2351cd" id="readText">내역 확인 후 추가</button>
+  </details>
+</article>
+<footer>기록은 이 브라우저에만 저장돼요.</footer>
+      <div id="toast" role="status" hidden></div>
+    </div>
+    <script>const $ = id => document.getElementById(id),
+  fmt = n => n.toLocaleString('ko-KR'),
+  won = n => fmt(n) + '원',
+  today = () =>
+    new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(
+      new Date()
+    ),
+  key = 'tok-ledger-v1',
+  names = ['밥값', '쇼핑', '부수입'];
+const lunarMonths = new Set(["2024-05","2027-09","2035-05","2035-09","2037-02","2046-09","2048-02","2054-05","2054-09","2056-02","2020-04"]);
+const payKey = 'tok-paydays-v1';
+function moveMonth(month, offset) {
+  const [y,m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y,m-1+offset,1)).toISOString().slice(0,7);
+}
+function defaultPay(month) {
+  const day = new Date(month+'-15T00:00:00Z').getUTCDay();
+  const early = day === 0 || day === 6 || month.endsWith('-08') || lunarMonths.has(month);
+  return month + (early ? '-14' : '-15');
+}
+function payday(month) {
+  return JSON.parse(localStorage.getItem(payKey) || '{}')[month] || defaultPay(month);
+}
+function cycle(date) {
+  const month = date.slice(0,7);
+  return date >= payday(month) ? month : moveMonth(month,-1);
+}
+function previousDay(date) {
+  return new Date(Date.parse(date)-86400000).toISOString().slice(0,10);
+}
+let ym = cycle(today()),
+  cat = 0,
+  last = 0,
+  num = 0,
+  historyAmounts = [],
+  timer;
+function notify(t) {
+  $('toast').textContent = t;
+  $('toast').hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => ($('toast').hidden = true), 2000);
+}
+function read() {
+  return JSON.parse(localStorage.getItem(key) || '[]');
+}
+function update(fn) {
+  try {
+    localStorage.setItem(key, JSON.stringify(fn(read())));
+    return true;
+  } catch {
+    notify('저장할 수 없어요. 브라우저 설정을 확인해 주세요');
+    return false;
+  }
+}
+const carryKey = 'tok-carry-v1';
+const signed = n => (n < 0 ? '−' : n > 0 ? '+' : '') + won(Math.abs(n));
+function choices() {
+  return JSON.parse(localStorage.getItem(carryKey) || '{}');
+}
+function setCarry(enabled) {
+  const flags = choices();
+  if (enabled) flags[ym] = true;
+  else delete flags[ym];
+  try {
+    localStorage.setItem(carryKey, JSON.stringify(flags));
+  } catch {
+    return notify('저장하지 못했어요');
+  }
+  draw();
+}
+$('fresh').onclick = () => setCarry(false);
+$('carry').onclick = () => setCarry(true);
+function opening(month, entries) {
+  const flags = choices();
+  const prior = moveMonth(month, -1);
+  let first = prior;
+  let amount = 500000;
+  while (flags[first] === true) {
+    first = moveMonth(first, -1);
+    amount += 500000;
+  }
+  const start = payday(first);
+  const end = payday(month);
+  for (const row of entries) {
+    if (row.date >= start && row.date < end)
+      amount += row.cat === 2 ? row.num : -row.num;
+  }
+  const active = flags[month] === true;
+  $('priorLabel').textContent = Number(prior.slice(5)) + '월 잔액';
+  $('priorBal').textContent = signed(amount);
+  $('priorBal').style.color = amount < 0 ? '#bd3042' : '#08755e';
+  $('fresh').setAttribute('aria-pressed', !active);
+  $('carry').setAttribute('aria-pressed', active);
+  $('carryNote').textContent = active
+    ? '이월 ' + signed(amount) + ' · 시작 금액 ' + won(500000 + amount)
+    : '50만 원으로 시작해요. 지난 기록은 그대로 남아요.';
+  return active ? amount : 0;
+}
+function draw() {
+  let [y, m] = ym.split('-');
+  $('month').textContent = y + '년 ' + Number(m) + '월';
+  const start = payday(ym);
+  const next = payday(moveMonth(ym,1));
+  const short = date => date.slice(5).replace('-', '.');
+  $('period').textContent = short(start)+' ~ '+short(previousDay(next));
+  $('customPay').min = ym+'-01';
+  $('customPay').max = previousDay(moveMonth(ym,1)+'-01');
+  $('customPay').value = start;
+  $('payLabel').textContent = Number(m)+'월 월급날';
+  const entries = read();
+  const carried = opening(ym, entries);
+  let rows = entries
+      .filter(r => r.date >= start && r.date < next)
+      .sort((a, b) => b.date.localeCompare(a.date)),
+    plus = 0,
+    minus = 0;
+  $('list').innerHTML = rows.length ? '' : '<p>아직 기록이 없어요.</p>';
+  for (let r of rows) {
+    if (r.cat === 2) plus += r.num;
+    else minus += r.num;
+    let line = document.createElement('div');
+    line.className = 'row';
+    line.innerHTML =
+      '<small></small><b style="flex:1;margin-left:14px"></b><strong></strong><button aria-label="기록 삭제">×</button>';
+    line.children[0].textContent = r.date.slice(5).replace('-', '.');
+    line.children[1].textContent = names[r.cat];
+    line.children[2].textContent = (r.cat === 2 ? '+' : '−') + won(r.num);
+    if (r.cat === 2) line.children[2].style.color = '#008267';
+    line.lastChild.onclick = () => {
+      if (
+        confirm(names[r.cat] + ' ' + won(r.num) + ' 기록을 삭제할까요?') &&
+        update(a => a.filter(x => x.id !== r.id))
+      )
+        draw();
+    };
+    $('list').append(line);
+  }
+  let budget = 500000 + carried + plus,
+    left = budget - minus,
+    pct = budget > 0 ? Math.max(0, (left / budget) * 100) : 0;
+  $('status').textContent = left < 0 ? '초과 지출' : '남은 용돈';
+  $('balance').textContent = left < 0 ? signed(left) : won(left);
+  $('balance').style.fontSize = String(Math.abs(left)).length > 7 ? '22px' : '';
+  $('percent').textContent = Number(pct.toFixed(1)) + '% 남음';
+  $('fill').style.width = pct + '%';
+  $('total').textContent = '총 ' + won(budget);
+  $('income').textContent = won(plus);
+  $('spent').textContent = signed(-minus);
+  $('count').textContent = rows.length + '건';
+}
+function setNum(n, track = true) {
+  if (n > 999999999) return notify('한 번에 9자리까지 입력해 주세요');
+  if (track && num !== n) historyAmounts.push(num);
+  num = n;
+  $('amount').value = n ? fmt(n) : '';
+}
+function reset() {
+  historyAmounts = [];
+  setNum(0, false);
+}
+function select(c) {
+  cat = c;
+  if (c !== 2) last = c;
+  document.body.classList.toggle('plus', c === 2);
+  $('cats').hidden = c === 2;
+  for (let [i, id] of ['food', 'shop', 'inc', 'out'].entries())
+    $(id).setAttribute('aria-pressed', i === 3 ? c !== 2 : i === c);
+  $('save').textContent = names[c] + ' 기록하기';
+}
+$('food').onclick = () => select(0);
+$('shop').onclick = () => select(1);
+$('inc').onclick = () => select(2);
+$('out').onclick = () => select(last);
+$('quick').onclick = e => {
+  if (e.target.dataset.n) setNum(num + Number(e.target.dataset.n));
+};
+$('undo').onclick = () => setNum(historyAmounts.pop() || 0, false);
+$('clear').onclick = reset;
+$('amount').oninput = e =>
+  setNum(Number(e.target.value.replace(/\D/g, '').slice(0, 9)));
+function shift(d) {
+  ym = moveMonth(ym,d);
+  $('date').value = cycle(today()) === ym ? today() : payday(ym);
+  draw();
+}
+$('prev').onclick = () => shift(-1);
+$('next').onclick = () => shift(1);
+$('date').onchange = () => {
+  if ($('date').value) {
+    ym = cycle($('date').value);
+    draw();
+  }
+};
+$('save').onclick = () => {
+  let date = $('date').value;
+  if (!date) return notify('날짜를 선택해 주세요');
+  if (!num) return notify('금액을 입력해 주세요');
+  if (update(a => [{ date, cat, num, id: crypto.randomUUID() }, ...a])) {
+    ym = cycle(date);
+    notify(names[cat] + ' ' + won(num) + ' 기록했어요');
+    reset();
+    draw();
+  }
+};
+select(0);
+shift(0);
+function changePay(value) {
+  try {
+    const days = JSON.parse(localStorage.getItem(payKey) || '{}');
+    if(value) days[ym] = value;
+    else delete days[ym];
+    localStorage.setItem(payKey,JSON.stringify(days));
+    shift(0);
+    notify('월급날을 반영했어요');
+  } catch {
+    notify('월급날을 저장하지 못했어요');
+  }
+}
+$('customPay').onchange = e => {
+  if(e.target.value && e.target.validity.valid) changePay(e.target.value);
+  else draw();
+};
+$('autoPay').onclick = () => changePay(null);
+window.onstorage = draw;
+let seenDay = today();
+function refreshDay() {
+  const now = today();
+  if(now !== seenDay && $('date').value === seenDay && !num) {
+    ym = cycle(now);
+    shift(0);
+  }
+  seenDay = now;
+}
+document.addEventListener('visibilitychange',refreshDay);
+setInterval(refreshDay,30000);
+const backup = () => ({format:'tok-v2', entries:read(), paydays:JSON.parse(localStorage.getItem(payKey)||'{}'), carry:choices()});
+$('export').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(backup())],{type:'application/json'}));
+  link.download = 'tok-'+today()+'.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+};
+function check(ok) {
+  if (!ok) throw Error('날짜와 금액, 파일 형식을 확인해 주세요.');
+}
+function dateOK(d) {
+  return /^20\d\d-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
+}
+function mergeLedger(input) {
+  const old = backup();
+  const rows = Array.isArray(input) ? input : input.entries;
+  check(Array.isArray(rows) && rows.length <= 50000);
+  const ids = new Set(old.entries.map(r=>r.id));
+  const extra = [];
+  for (const {id,date,cat,num} of rows) {
+    check(typeof id==='string' && !!id && dateOK(date) && [0,1,2].includes(cat) && Number.isSafeInteger(num) && num>0 && num<=999999999);
+    if (!ids.has(id)) extra.push({id,date,cat,num});
+    ids.add(id);
+  }
+  const pays = {}, flags = {};
+  for (const [m,d] of Object.entries(input.paydays||{})) {
+    check(dateOK(d) && d.slice(0,7)===m); pays[m]=d;
+  }
+  for (const [m,v] of Object.entries(input.carry||{})) {
+    check(dateOK(m+'-01') && v===true); flags[m]=true;
+  }
+  const empty = !old.entries.length && !Object.keys(old.carry).length && !Object.keys(old.paydays).length;
+  const sum = extra.reduce((t,r)=>t+(r.cat===2?r.num:-r.num),0);
+  if (!confirm('추가 '+extra.length+'건 · 순변동 '+signed(sum)+'\n'+
+    (empty?'백업의 월급날과 이월 설정도 불러옵니다.':'현재 설정을 유지합니다.')+
+    '\n같은 ID는 제외해요. 다른 방식으로 이미 옮긴 기록은 중복될 수 있어요.')) return;
+  try {
+    if (empty) {
+      localStorage.setItem(payKey,JSON.stringify(pays));
+      localStorage.setItem(carryKey,JSON.stringify(flags));
+    }
+    localStorage.setItem(key,JSON.stringify([...extra,...old.entries]));
+  } catch {
+    if(empty){localStorage.setItem(payKey,'{}');localStorage.setItem(carryKey,'{}')}
+    throw Error('저장 공간을 확인해 주세요.');
+  }
+  ym=cycle(extra[0]?.date||today());
+  shift(0);
+  $('paste').value='';
+  notify(extra.length+'건 추가했어요');
+}
+$('restore').onchange=async e=>{
+  try {const f=e.target.files[0];if(f){check(f.size<5000000);mergeLedger(JSON.parse(await f.text()))}}
+  catch {alert('가계부 백업 파일과 저장 공간을 확인해 주세요.')}
+  finally {e.target.value=''}
+};
+$('readText').onclick=()=>{
+  const seen=new Map(), rows=[];
+  const raw=$('paste').value.trim().replace(/\s+/g,' ');
+  const re=/(\d{1,2})[.\/-](\d{1,2})\s*(밥값|쇼핑|부수입)\s*[+−-]?\s*([0-9,]+)\s*원\s*×?/g;
+  try {
+    const start=payday(ym), end=payday(moveMonth(ym,1));
+    for(const [,m,d,label,value] of raw.matchAll(re)){
+      const md='-'+m.padStart(2,'0')+'-'+d.padStart(2,'0');
+      const date=[start.slice(0,4)+md,end.slice(0,4)+md].find(t=>t>=start&&t<end);
+      check(date && /^([0-9]+|[0-9]{1,3}(,[0-9]{3})+)$/.test(value));
+      const num=Number(value.replaceAll(',','')), cat=names.indexOf(label);
+      const group='paste-'+date+'-'+cat+'-'+num;
+      seen.set(group,(seen.get(group)||0)+1);
+      rows.push({date,num,cat,id:group+'-'+seen.get(group)});
+    }
+    check(rows.length && !raw.replace(re,'').trim());
+    mergeLedger(rows);
+  } catch { alert('상단에서 해당 용돈 기간을 선택하고 기록 내역의 거래 줄만 복사해 주세요.'); }
+};
+</script>
+  </body>
+</html>
+
